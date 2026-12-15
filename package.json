@@ -1,0 +1,19 @@
+{
+  "name": "sorry-yaar-sunflower",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A cinematic 3D typographic sunflower constructed entirely from 40,000 multilingual apologies in 180+ languages using Vanilla Three.js, GLSL shaders, and GSAP.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "gsap": "^3.12.7",
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

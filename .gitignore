@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.DS_Store
+.vercel/
+*.log
+89be9b05466447fd83275dced19ec9a8.MP4

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="40,000 Words. 180+ Languages. One Sunflower. One Apology. Sorry Yaar — an interactive real-time 3D typographic sculpture." />
+    <title>Sorry Yaar — 3D Typographic Sunflower</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@300;400;500&family=Noto+Naskh+Arabic:wght@400;500&family=Noto+Sans+Bengali:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500&family=Noto+Sans+Gujarati:wght@400;500&family=Noto+Sans+Gurmukhi:wght@400;500&family=Noto+Sans+Hebrew:wght@400;500&family=Noto+Sans+Kannada:wght@400;500&family=Noto+Sans+Khmer:wght@400;500&family=Noto+Sans+Malayalam:wght@400;500&family=Noto+Sans+Myanmar:wght@400;500&family=Noto+Sans+Oriya:wght@400;500&family=Noto+Sans+Sinhala:wght@400;500&family=Noto+Sans+Tamil:wght@400;500&family=Noto+Sans+Telugu:wght@400;500&family=Noto+Sans+Thai:wght@400;500&family=Noto+Sans+Georgian:wght@400;500&family=Noto+Sans+Armenian:wght@400;500&family=Noto+Sans+Ethiopic:wght@400;500&family=Noto+Serif:ital,wght@0,400;0,500;1,400&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene-canvas" aria-label="Interactive 3D typographic sunflower made of multilingual Sorry Yaar apologies"></canvas>
+      <div id="fallback-container" class="hidden" aria-live="polite"></div>
+
+      <!-- Subtle loading veil while shaping multilingual texture atlases -->
+      <div id="loader" class="loader" role="status" aria-live="polite">
+        <div class="loader-inner">
+          <div class="loader-glyph" aria-hidden="true">🌻</div>
+          <p class="loader-title">Weaving 40,000 apologies across 180+ languages</p>
+          <div class="loader-track"><div id="loader-bar" class="loader-bar"></div></div>
+          <p id="loader-status" class="loader-status">Shaping multilingual typography atlases…</p>
+        </div>
+      </div>
+
+      <!-- Minimal upper-left live statistics -->
+      <aside id="stats-hud" class="stats-hud" aria-label="Live sculpture statistics">
+        <div class="stat-block">
+          <span class="stat-label">WORDS ASSEMBLED</span>
+          <div class="stat-value">
+            <span id="stat-words">0</span>
+            <span id="stat-words-total" class="stat-total">/ 40,000</span>
+          </div>
+        </div>
+        <div class="stat-block">
+          <span class="stat-label">LANGUAGES</span>
+          <div class="stat-value">
+            <span id="stat-langs">0</span>
+            <span id="stat-langs-total" class="stat-total">/ 180</span>
+          </div>
+        </div>
+        <div class="stat-block">
+          <span class="stat-label">GROWTH STATUS</span>
+          <div class="stat-status-row">
+            <span id="stat-dot" class="stat-dot"></span>
+            <span id="stat-stage">Beginning</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Upper-right utility controls -->
+      <nav class="top-controls" aria-label="Sculpture controls">
+        <button id="btn-search" class="icon-btn" type="button" title="Search languages (L)" aria-label="Search languages">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <span class="btn-text">Languages</span>
+        </button>
+        <button id="btn-audio" class="icon-btn" type="button" title="Toggle ambient audio (M)" aria-label="Toggle audio" aria-pressed="false">
+          <svg id="icon-audio-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+            <path d="m22 9-6 6M16 9l6 6" />
+          </svg>
+          <svg id="icon-audio-on" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14" />
+          </svg>
+        </button>
+        <button id="btn-fullscreen" class="icon-btn" type="button" title="Fullscreen (F)" aria-label="Toggle fullscreen">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+          </svg>
+        </button>
+      </nav>
+
+      <!-- Active highlight pill -->
+      <div id="highlight-pill" class="highlight-pill hidden" aria-live="polite">
+        <span id="highlight-pill-text"></span>
+        <button id="btn-clear-highlight" type="button" aria-label="Clear highlight">&times;</button>
+      </div>
+
+      <!-- Poetic cinematic captions -->
+      <div id="caption-overlay" class="caption-overlay" aria-live="polite">
+        <p id="caption-intro" class="caption-line">Every new beginning starts with something small.</p>
+        <div id="caption-final" class="caption-final">
+          <h1 class="final-title">Sorry Yaar. <span aria-hidden="true">🌻</span></h1>
+          <p class="final-sub">177+ languages, thousands of words, but only one feeling.</p>
+          <p class="final-heart">I’m sorry.</p>
+        </div>
+        <div id="caption-dissolve" class="caption-dissolve">
+          <p class="dissolve-sub">Gathering every word back into one apology…</p>
+        </div>
+      </div>
+
+      <!-- Word inspection card on click -->
+      <section id="inspector-card" class="inspector-card hidden" role="dialog" aria-label="Selected word language details">
+        <button id="btn-close-inspector" class="inspector-close" type="button" aria-label="Close inspector">&times;</button>
+        <div class="inspector-meta">
+          <span id="insp-part" class="inspector-part">Petal</span>
+          <span id="insp-code" class="inspector-code">hi</span>
+        </div>
+        <p id="insp-translation" class="inspector-translation">माफ़ कर दे यार</p>
+        <p id="insp-translit" class="inspector-translit">Maaf kar de yaar</p>
+        <div class="inspector-names">
+          <strong id="insp-lang">Hindi</strong>
+          <span id="insp-native">हिन्दी</span>
+          <span id="insp-script" class="inspector-script">Devanagari</span>
+        </div>
+        <button id="btn-insp-highlight" class="inspector-action" type="button">Highlight all in this language</button>
+      </section>
+
+      <!-- Collapsible language explorer drawer -->
+      <aside id="lang-drawer" class="lang-drawer" aria-label="Language explorer" aria-hidden="true">
+        <div class="drawer-header">
+          <div>
+            <p class="drawer-kicker">LANGUAGE ARCHIVE</p>
+            <h2 id="drawer-title" class="drawer-title">180 Languages</h2>
+          </div>
+          <button id="btn-close-drawer" class="drawer-close" type="button" aria-label="Close language archive">&times;</button>
+        </div>
+        <div class="drawer-search-wrap">
+          <input id="lang-search" type="search" placeholder="Search language, script, code, or phrase…" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="drawer-density-row">
+          <span class="density-label">Density</span>
+          <div class="density-pills" role="group" aria-label="Text density quality">
+            <button type="button" data-tier="low">16k</button>
+            <button type="button" data-tier="medium">28k</button>
+            <button type="button" data-tier="high" class="active">40k</button>
+          </div>
+        </div>
+        <div id="lang-list" class="lang-list" role="listbox" aria-label="Languages"></div>
+      </aside>
+
+      <!-- Minimal bottom timeline bar -->
+      <footer id="bottom-bar" class="bottom-bar">
+        <div class="timeline-progress-track">
+          <div id="timeline-progress-fill" class="timeline-progress-fill"></div>
+        </div>
+        <div class="bottom-inner">
+          <div class="scene-dots" role="group" aria-label="Timeline scenes">
+            <button type="button" data-scene="0" class="scene-chip active"><i></i><span>Intro</span></button>
+            <button type="button" data-scene="1" class="scene-chip"><i></i><span>Seed</span></button>
+            <button type="button" data-scene="2" class="scene-chip"><i></i><span>Sprout</span></button>
+            <button type="button" data-scene="3" class="scene-chip"><i></i><span>Growth</span></button>
+            <button type="button" data-scene="4" class="scene-chip"><i></i><span>Bud</span></button>
+            <button type="button" data-scene="5" class="scene-chip"><i></i><span>Bloom</span></button>
+            <button type="button" data-scene="6" class="scene-chip"><i></i><span>Macro</span></button>
+            <button type="button" data-scene="7" class="scene-chip"><i></i><span>Reveal</span></button>
+          </div>
+          <div class="bottom-actions">
+            <button id="btn-pause" class="pill-btn" type="button" title="Pause / Resume (Space)">Pause</button>
+            <button id="btn-replay" class="pill-btn" type="button" title="Replay seed-to-bloom (R)">Replay</button>
+            <button id="btn-bloom-again" class="pill-btn accent" type="button" title="Dissolve into Sorry Yaar & bloom again">Bloom Again</button>
+            <span id="timecode" class="timecode">00:00</span>
+          </div>
+        </div>
+      </footer>
+
+      <!-- Subtle interactive hint once reveal settles -->
+      <div id="interact-hint" class="interact-hint hidden">
+        Drag to orbit · Scroll to zoom · Click any word to inspect its language
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
