@@ -15,10 +15,10 @@ export const SCENES = [
 
 function getRevealDistance() {
   const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
-  if (aspect < 0.72) return 48.0; // Portrait phone (fits full ~16-unit wide flower head)
-  if (aspect < 1.0) return 41.0;  // Narrow tablet
-  if (aspect < 1.35) return 37.5;
-  return 35.0;                    // Desktop widescreen (shows bloom, stem, leaves & roots cleanly!)
+  if (aspect < 0.72) return 42.0; // Portrait phone
+  if (aspect < 1.0) return 35.0;  // Narrow tablet
+  if (aspect < 1.35) return 31.5;
+  return 29.0;                    // Desktop hero reveal — bold majestic sunflower filling ~80% height!
 }
 
 export function createCinematicTimeline({ uniforms, camera, controls, headCenter, seedCenter, onState, onBloomChime }) {
@@ -115,10 +115,10 @@ export function createCinematicTimeline({ uniforms, camera, controls, headCenter
 
     const revDist = getRevealDistance();
     camRig.px = 0.0;
-    camRig.py = 1.8;
-    camRig.pz = 29.0;
+    camRig.py = 1.6;
+    camRig.pz = 18.5;
     camRig.tx = 0.0;
-    camRig.ty = 0.2;
+    camRig.ty = 0.8;
     camRig.tz = 0.0;
     applyCamera();
 
@@ -136,13 +136,13 @@ export function createCinematicTimeline({ uniforms, camera, controls, headCenter
     });
 
     // --- Scene 1: The Beginning (0–4s) ---
-    tl.to(uniforms.uFadeIn, { value: 1, duration: 2.6, ease: 'power2.out' }, 0.0);
+    tl.to(uniforms.uFadeIn, { value: 1, duration: 1.9, ease: 'power2.out' }, 0.0);
     tl.to(camRig, {
-      px: 1.8,
-      py: -2.2,
-      pz: 19.5,
+      px: 1.2,
+      py: -1.8,
+      pz: 14.5,
       tx: 0,
-      ty: -3.2,
+      ty: -2.8,
       tz: 0,
       duration: 4.0,
       ease: 'sine.inOut'
@@ -151,9 +151,9 @@ export function createCinematicTimeline({ uniforms, camera, controls, headCenter
     // --- Scene 2: Seed Formation (4–8s) ---
     tl.to(uniforms.uGather, { value: 1, duration: 3.4, ease: 'power2.inOut' }, 4.0);
     tl.to(camRig, {
-      px: 1.35,
-      py: seedCenter.y + 0.35,
-      pz: 4.15,
+      px: 1.15,
+      py: seedCenter.y + 0.28,
+      pz: 3.55,
       tx: seedCenter.x,
       ty: seedCenter.y,
       tz: seedCenter.z,
@@ -210,11 +210,11 @@ export function createCinematicTimeline({ uniforms, camera, controls, headCenter
     tl.call(() => onBloomChime && onBloomChime('bloom'), null, 23.3);
     tl.to(uniforms.uBloom, { value: 1.0, duration: 6.4, ease: 'power2.inOut' }, 23.0);
     tl.to(camRig, {
-      px: 2.1,
-      py: headCenter.y + 2.8,
-      pz: 15.8,
+      px: 1.8,
+      py: headCenter.y + 2.4,
+      pz: 13.6,
       tx: headCenter.x,
-      ty: headCenter.y + 0.2,
+      ty: headCenter.y + 0.3,
       tz: headCenter.z,
       duration: 7.0,
       ease: 'power2.inOut'
@@ -222,70 +222,70 @@ export function createCinematicTimeline({ uniforms, camera, controls, headCenter
 
     // --- Scene 7: Cinematic Macro Exploration (30–38s) ---
     tl.to(uniforms.uMacroGlow, { value: 1.0, duration: 1.2, ease: 'power2.out' }, 30.0);
-    tl.to(uniforms.uDofStrength, { value: 0.65, duration: 1.2, ease: 'power2.out' }, 30.0);
+    tl.to(uniforms.uDofStrength, { value: 0.42, duration: 1.2, ease: 'power2.out' }, 30.0);
 
-    // Shot 7a: Skim across golden curved petal layers (30–32.2s)
+    // Shot 7a: Edge-to-edge crisp skim across golden silk petal ribbons (30–32.2s)
     tl.to(camRig, {
-      px: headCenter.x + 4.3,
-      py: headCenter.y + 1.9,
-      pz: headCenter.z + 3.2,
-      tx: headCenter.x + 3.1,
+      px: headCenter.x + 4.0,
+      py: headCenter.y + 1.5,
+      pz: headCenter.z + 2.25,
+      tx: headCenter.x + 3.0,
       ty: headCenter.y + 0.8,
-      tz: headCenter.z + 0.6,
+      tz: headCenter.z + 0.45,
       duration: 2.2,
       ease: 'sine.inOut'
     }, 30.0);
-    tl.to(uniforms.uFocusDist, { value: 3.1, duration: 1.4, ease: 'sine.inOut' }, 30.0);
-    tl.to(uniforms.uFocusRange, { value: 1.9, duration: 1.2, ease: 'sine.inOut' }, 30.0);
+    tl.to(uniforms.uFocusDist, { value: 2.2, duration: 1.4, ease: 'sine.inOut' }, 30.0);
+    tl.to(uniforms.uFocusRange, { value: 1.4, duration: 1.2, ease: 'sine.inOut' }, 30.0);
 
-    // Shot 7b: Glide across dark brown & amber Fibonacci spiral disc (32.2–34.4s)
+    // Shot 7b: Crisp glide across dark espresso & amber Fibonacci spiral disc (32.2–34.4s)
     tl.to(camRig, {
-      px: headCenter.x - 1.4,
-      py: headCenter.y + 0.9,
-      pz: headCenter.z + 3.4,
+      px: headCenter.x - 1.1,
+      py: headCenter.y + 0.75,
+      pz: headCenter.z + 2.55,
       tx: headCenter.x,
       ty: headCenter.y + 0.1,
-      tz: headCenter.z + 0.7,
+      tz: headCenter.z + 0.72,
       duration: 2.2,
       ease: 'sine.inOut'
     }, 32.2);
-    tl.to(uniforms.uFocusDist, { value: 2.9, duration: 1.5, ease: 'sine.inOut' }, 32.2);
+    tl.to(uniforms.uFocusDist, { value: 2.15, duration: 1.5, ease: 'sine.inOut' }, 32.2);
 
-    // Shot 7c: Sweep down to emerald text-woven leaves, veins & stem (34.4–36.6s)
+    // Shot 7c: Sweep right past vertical emerald stem columns & bright leaf veins (34.4–36.6s)
     tl.to(camRig, {
-      px: 3.6,
-      py: 1.4,
-      pz: 3.6,
-      tx: 2.0,
-      ty: 0.0,
-      tz: 0.7,
+      px: 2.8,
+      py: 1.2,
+      pz: 2.55,
+      tx: 0.4,
+      ty: 0.3,
+      tz: 0.1,
       duration: 2.2,
       ease: 'sine.inOut'
     }, 34.4);
-    tl.to(uniforms.uFocusDist, { value: 3.6, duration: 1.4, ease: 'sine.inOut' }, 34.4);
+    tl.to(uniforms.uFocusDist, { value: 2.9, duration: 1.4, ease: 'sine.inOut' }, 34.4);
 
-    // Shot 7d: Lift gently past floating golden pollen (36.6–38.0s)
+    // Shot 7d: Lift gently past floating golden pollen words (36.6–38.0s)
     tl.to(camRig, {
-      px: -2.4,
-      py: headCenter.y - 0.8,
-      pz: 10.6,
+      px: -1.8,
+      py: headCenter.y - 0.5,
+      pz: 9.2,
       tx: headCenter.x,
-      ty: headCenter.y - 1.4,
+      ty: headCenter.y - 1.1,
       tz: headCenter.z,
       duration: 1.4,
       ease: 'sine.inOut'
     }, 36.6);
-    tl.to(uniforms.uFocusRange, { value: 3.8, duration: 1.2, ease: 'sine.inOut' }, 36.6);
+    tl.to(uniforms.uFocusRange, { value: 3.4, duration: 1.2, ease: 'sine.inOut' }, 36.6);
 
     // --- Scene 8: Final Reveal (38–45s) ---
-    tl.to(uniforms.uMacroGlow, { value: 0.16, duration: 2.2, ease: 'power2.out' }, 38.0);
+    tl.to(uniforms.uMacroGlow, { value: 0.12, duration: 2.2, ease: 'power2.out' }, 38.0);
     tl.to(uniforms.uDofStrength, { value: 0.0, duration: 2.2, ease: 'power2.out' }, 38.0);
     tl.to(camRig, {
-      px: 1.4,
-      py: 2.8,
+      px: 1.2,
+      py: 2.2,
       pz: revDist,
       tx: 0.0,
-      ty: 0.2,
+      ty: 1.1,
       tz: 0.0,
       duration: 7.0,
       ease: 'power2.out'

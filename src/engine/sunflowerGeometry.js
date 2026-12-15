@@ -22,7 +22,6 @@ export const PART_NAMES = [
   'Floating Pollen'
 ];
 
-// Deterministic PRNG for reproducible botanical beauty
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function next() {
@@ -60,7 +59,6 @@ function hexColor(hex) {
   return new THREE.Color(hex);
 }
 
-// Build orientation quaternion from local basis (right = word X, up = word Y, normal = word Z)
 const _m4 = new THREE.Matrix4();
 function quatFromBasis(right, up, normal, out) {
   _m4.makeBasis(right, up, normal);
@@ -98,20 +96,19 @@ function sampleSorryYaarTargets(totalCount, rng) {
   }
 
   const out = new Float32Array(totalCount * 3);
-  const pixelPairs = pixels.length / 2;
+  const pixelPairs = Math.max(1, pixels.length / 2);
   const worldW = 14.5;
   const worldH = (worldW * h) / w;
   const centerY = 1.6;
 
   for (let i = 0; i < totalCount; i++) {
     const p = Math.floor(rng() * pixelPairs) * 2;
-    const px = pixels[p] + (rng() - 0.5) * 2.0;
-    const py = pixels[p + 1] + (rng() - 0.5) * 2.0;
+    const px = (pixels[p] ?? w * 0.5) + (rng() - 0.5) * 1.5;
+    const py = (pixels[p + 1] ?? h * 0.5) + (rng() - 0.5) * 1.5;
     const u = px / w - 0.5;
     const v = 0.5 - py / h;
-    // Slight sculptural Z thickness + gentle curved arc
-    const zThickness = (rng() - 0.5) * 1.15;
-    const zArc = -Math.pow(u * 1.2, 2) * 1.4;
+    const zThickness = (rng() - 0.5) * 0.85;
+    const zArc = -Math.pow(u * 1.15, 2) * 1.25;
     out[i * 3] = u * worldW;
     out[i * 3 + 1] = centerY + v * worldH;
     out[i * 3 + 2] = zThickness + zArc;
@@ -122,11 +119,11 @@ function sampleSorryYaarTargets(totalCount, rng) {
 function buildStemCurve() {
   return new THREE.CatmullRomCurve3([
     new THREE.Vector3(0.0, -6.9, 0.0),
-    new THREE.Vector3(0.28, -4.1, -0.10),
-    new THREE.Vector3(0.36, -1.2, -0.22),
-    new THREE.Vector3(-0.24, 2.0, -0.34),
-    new THREE.Vector3(0.18, 5.2, -0.18),
-    new THREE.Vector3(0.12, 7.25, 0.36)
+    new THREE.Vector3(0.24, -4.1, -0.08),
+    new THREE.Vector3(0.32, -1.2, -0.20),
+    new THREE.Vector3(-0.18, 2.0, -0.32),
+    new THREE.Vector3(0.14, 5.2, -0.14),
+    new THREE.Vector3(0.08, 7.25, 0.36)
   ]);
 }
 
@@ -139,63 +136,53 @@ function buildOrthonormalFrame(forward) {
 }
 
 function getStemRadius(t) {
-  // Base slightly thick -> graceful slender neck -> swollen receptacle under flower
   if (t > 0.88) {
     const k = (t - 0.88) / 0.12;
-    return THREE.MathUtils.lerp(0.46, 1.48, k * k * (3 - 2 * k));
+    return THREE.MathUtils.lerp(0.46, 1.52, k * k * (3 - 2 * k));
   }
   return THREE.MathUtils.lerp(0.62, 0.42, Math.pow(t, 0.65));
 }
 
 function sampleSeedPoint(i, total, rng, seedCenter) {
-  // Classic teardrop striped sunflower achene shell split into left (-1) and right (+1) halves
+  // Structured lengthwise ridges on a classic teardrop striped sunflower achene split in 2 halves
   const side = i % 2 === 0 ? -1 : 1;
-  const u = Math.pow(rng(), 0.78); // 0 = pointed bottom tip, 1 = rounded top shoulder
-  const height = 1.95;
+  const cols = 16;
+  const colIdx = Math.floor(rng() * cols);
+  const rowFrac = (i % 100) / 100;
+  const u = Math.min(0.985, Math.max(0.015, rowFrac + (rng() - 0.5) * 0.014));
+  const height = 2.05;
   const localY = (u - 0.46) * height;
 
-  // Classic plump teardrop width profile
-  const widthProfile = Math.sin(Math.pow(u, 0.72) * Math.PI * 0.94) * (0.62 + 0.12 * u);
-  const depthProfile = Math.pow(Math.sin(Math.pow(u, 0.68) * Math.PI * 0.95), 0.75) * 0.36;
+  const widthProfile = Math.sin(Math.pow(u, 0.72) * Math.PI * 0.94) * (0.64 + 0.12 * u);
+  const depthProfile = Math.pow(Math.sin(Math.pow(u, 0.68) * Math.PI * 0.95), 0.75) * 0.38;
 
-  // Half-shell azimuth angle
-  const thetaBase = (rng() - 0.5) * Math.PI * 0.98;
+  const thetaBase = ((colIdx + 0.5) / cols - 0.5) * Math.PI * 0.96 + (rng() - 0.5) * 0.04;
   const phi = side > 0 ? thetaBase : Math.PI + thetaBase;
 
-  const rNoise = 0.95 + rng() * 0.08;
-  const x = Math.cos(phi) * widthProfile * rNoise;
-  const z = Math.sin(phi) * depthProfile * rNoise;
+  const x = Math.cos(phi) * widthProfile;
+  const z = Math.sin(phi) * depthProfile;
 
-  // Stripe pattern along circumference (classic black/dark brown + cream + warm amber seed stripes)
-  const stripePhase = Math.sin(phi * 4.5 + u * 0.3);
-  const colDark = hexColor('#3A2315');
-  const colWarm = hexColor('#8B5628');
-  const colAmber = hexColor('#C88A4B');
-  const colCream = hexColor('#EED7B2');
-
-  let color;
-  if (stripePhase > 0.42) {
-    color = colCream.clone().lerp(colAmber, rng() * 0.35);
-  } else if (stripePhase > -0.1) {
-    color = colAmber.clone().lerp(colWarm, 0.5 + rng() * 0.4);
-  } else {
-    color = colDark.clone().lerp(colWarm, rng() * 0.35);
-  }
-
-  // Slight edge brighten at pointed tip
-  if (u < 0.14) color.lerp(colCream, 0.55);
+  // Classic crisp longitudinal sunflower seed stripes (dark brown / amber / cream)
+  const stripe = colIdx % 4;
+  const colDark = hexColor('#341E11');
+  const colWarm = hexColor('#8B5324');
+  const colAmber = hexColor('#CA8C48');
+  const colCream = hexColor('#F3DEC0');
+  let color = stripe === 0 ? colCream.clone() : stripe === 2 ? colAmber.clone() : colDark.clone().lerp(colWarm, 0.35 + rng() * 0.3);
+  if (u < 0.12) color.lerp(colCream, 0.55);
 
   const pos = new THREE.Vector3(seedCenter.x + x, seedCenter.y + localY, seedCenter.z + z);
-  const normal = new THREE.Vector3(Math.cos(phi) / Math.max(widthProfile, 0.1), 0.15 * (0.5 - u), Math.sin(phi) / Math.max(depthProfile, 0.1)).normalize();
+  const normal = new THREE.Vector3(
+    Math.cos(phi) / Math.max(widthProfile, 0.1),
+    0.16 * (0.5 - u),
+    Math.sin(phi) / Math.max(depthProfile, 0.1)
+  ).normalize();
   const upRef = new THREE.Vector3(0, 1, 0);
-  const right = new THREE.Vector3().crossVectors(upRef, normal).normalize();
-  if (right.lengthSq() < 0.001) right.set(1, 0, 0);
-  const up = new THREE.Vector3().crossVectors(normal, right).normalize();
+  const wRight = upRef.clone().projectOnPlane(normal).normalize();
+  if (wRight.lengthSq() < 0.001) wRight.set(0, 1, 0);
+  const wUp = new THREE.Vector3().crossVectors(normal, wRight).normalize();
   const q = new THREE.Quaternion();
-  // Tilt slightly along seed length so stripes look text-woven
-  const twist = (rng() - 0.5) * 0.42 + (u - 0.5) * 0.18 * side;
-  const rotM = new THREE.Quaternion().setFromAxisAngle(normal, twist);
-  quatFromBasis(right, up, normal, q).premultiply(rotM);
+  quatFromBasis(wRight, wUp, normal, q);
 
   return { pos, q, color, side, seedU: u };
 }
@@ -213,7 +200,6 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
     distribution.sepals +
     distribution.pollen;
 
-  // Per-instance attribute arrays
   const finalPos = new Float32Array(totalCount * 3);
   const floatPos = new Float32Array(totalCount * 3);
   const seedPos = new Float32Array(totalCount * 3);
@@ -227,43 +213,40 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
 
   const hingePos = new Float32Array(totalCount * 3);
   const hingeAxis = new Float32Array(totalCount * 3);
-  // x = closedDeltaAngle, y = whorlNorm/subProgress, z = uCoord, w = bloomExtra
   const petalMeta = new Float32Array(totalCount * 4);
-  // x = partId, y = stagger/growthParam, z = randSeed, w = baseScale
   const meta = new Float32Array(totalCount * 4);
-  // x = seedShellSide (-1/+1), y = seedU, z = windWeight, w = glowWeight
   const aux = new Float32Array(totalCount * 4);
-
   const langIndex = new Int32Array(totalCount);
 
   const seedCenter = new THREE.Vector3(0, -6.8, 0);
   const stemCurve = buildStemCurve();
-  const headCenter = stemCurve.getPoint(1.0); // ~(0.12, 7.25, 0.36)
-  const headForward = new THREE.Vector3(0.06, 0.34, 0.94).normalize();
+  const headCenter = stemCurve.getPoint(1.0);
+  // Iconic proud sunflower tilt facing the viewer at a gentle 3/4 upward gaze
+  const headForward = new THREE.Vector3(0.06, 0.36, 0.93).normalize();
   const headFrame = buildOrthonormalFrame(headForward);
-  const discRadius = 3.18;
+  const discRadius = 3.22;
 
-  // Reusable colors
-  const cGold = hexColor('#FFD700');
-  const cYellow = hexColor('#FFDF40');
-  const cPaleGold = hexColor('#FFE97D');
-  const cAmber = hexColor('#FFB347');
-  const cDeepAmber = hexColor('#D97E1A');
-  const cDiscDark = hexColor('#492815');
-  const cDiscBrown = hexColor('#59351F');
-  const cDiscWarm = hexColor('#A66A32');
-  const cStemBright = hexColor('#39D98A');
-  const cStemMid = hexColor('#24945F');
-  const cStemDark = hexColor('#165438');
-  const cLeafBright = hexColor('#5CE68E');
-  const cLeafMain = hexColor('#50C878');
-  const cLeafMid = hexColor('#2C9658');
-  const cLeafDark = hexColor('#195938');
-  const cRootDark = hexColor('#694228');
+  // Curated luminous golden-yellow & emerald botanical palette
+  const cGold = hexColor('#FFC800');
+  const cYellow = hexColor('#FFE042');
+  const cRimChampagne = hexColor('#FFF3B0');
+  const cAmber = hexColor('#F29E24');
+  const cDeepAmber = hexColor('#A6540A');
+  const cDiscCore = hexColor('#3A1B0A');
+  const cDiscBrown = hexColor('#5C3116');
+  const cDiscWarm = hexColor('#A86320');
+  const cStemBright = hexColor('#5BF0A4');
+  const cStemMid = hexColor('#2EA86C');
+  const cStemDark = hexColor('#144C32');
+  const cLeafRim = hexColor('#82FFB8');
+  const cLeafVein = hexColor('#56E694');
+  const cLeafMid = hexColor('#2B8F56');
+  const cLeafDark = hexColor('#13482B');
+  const cRootDark = hexColor('#613B22');
   const cRootMid = hexColor('#8B5E3C');
-  const cRootWarm = hexColor('#B9895B');
-  const cSepalDark = hexColor('#236E45');
-  const cSepalBright = hexColor('#4AD17C');
+  const cRootWarm = hexColor('#C4925F');
+  const cSepalDark = hexColor('#1B5B3A');
+  const cSepalBright = hexColor('#4EE088');
 
   let cursor = 0;
 
@@ -276,13 +259,12 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
     finalPos[i3 + 1] = opts.pos.y;
     finalPos[i3 + 2] = opts.pos.z;
 
-    // Scene 1 floating 3D cloud — wide cinematic depth envelope
+    // Scene 1 tight cinematic swirling cloud (immediately lush like reference frame_01 & frame_02!)
     const angle = rng() * Math.PI * 2;
-    const elev = Math.acos(2 * rng() - 1);
-    const radius = 5.5 + Math.pow(rng(), 0.72) * 24.0;
-    floatPos[i3] = Math.sin(elev) * Math.cos(angle) * radius * 1.35;
-    floatPos[i3 + 1] = Math.cos(elev) * radius * 0.85 + 0.8;
-    floatPos[i3 + 2] = Math.sin(elev) * Math.sin(angle) * radius * 1.15;
+    const rCloud = 1.6 + Math.pow(rng(), 0.72) * 14.5;
+    floatPos[i3] = Math.cos(angle) * rCloud * 1.18;
+    floatPos[i3 + 1] = (rng() - 0.45) * 18.0 + 1.2;
+    floatPos[i3 + 2] = Math.sin(angle) * rCloud * 0.72;
 
     const sData = sampleSeedPoint(i, totalCount, rng, seedCenter);
     seedPos[i3] = sData.pos.x;
@@ -327,18 +309,19 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
     aux[i4] = sData.side;
     aux[i4 + 1] = sData.seedU;
     aux[i4 + 2] = opts.windWeight ?? 0.5;
-    aux[i4 + 3] = opts.glowWeight ?? 0.45;
+    aux[i4 + 3] = opts.glowWeight ?? 0.14;
 
     langIndex[i] = nextLang();
   }
 
   // =========================================================================
-  // 1. SUNFLOWER PETALS (3 staggered Fibonacci whorls: 21 inner + 34 mid + 21 outer = 76)
+  // 1. SUNFLOWER PETALS — STRUCTURED CURVED CALLIGRAPHY RIBBONS + LUMINOUS RIMS
+  // 3 staggered Fibonacci whorls (21 outer + 34 mid + 21 inner = 76 lush petals)
   // =========================================================================
   const whorls = [
-    { count: 21, whorlNorm: 0.0, rBase: discRadius * 0.99, lenMin: 4.8, lenMax: 5.45, maxW: 1.24, tiltOpen: -0.22, closedAngle: 1.56, droop: 0.95, zOff: -0.18, phase: 0.0 },
-    { count: 34, whorlNorm: 0.5, rBase: discRadius * 0.95, lenMin: 4.25, lenMax: 4.85, maxW: 1.06, tiltOpen: 0.02, closedAngle: 1.44, droop: 0.55, zOff: 0.04, phase: GOLDEN_ANGLE * 0.5 },
-    { count: 21, whorlNorm: 1.0, rBase: discRadius * 0.90, lenMin: 3.15, lenMax: 3.65, maxW: 0.88, tiltOpen: 0.25, closedAngle: 1.28, droop: 0.22, zOff: 0.24, phase: GOLDEN_ANGLE }
+    { count: 21, whorlNorm: 0.0, rBase: discRadius * 0.99, lenMin: 4.95, lenMax: 5.55, maxW: 1.32, tiltOpen: -0.24, closedAngle: 1.54, droop: 1.05, zOff: -0.20, phase: 0.0 },
+    { count: 34, whorlNorm: 0.5, rBase: discRadius * 0.94, lenMin: 4.35, lenMax: 4.90, maxW: 1.12, tiltOpen: 0.02, closedAngle: 1.42, droop: 0.60, zOff: 0.05, phase: GOLDEN_ANGLE * 0.5 },
+    { count: 21, whorlNorm: 1.0, rBase: discRadius * 0.89, lenMin: 3.25, lenMax: 3.72, maxW: 0.94, tiltOpen: 0.28, closedAngle: 1.28, droop: 0.22, zOff: 0.28, phase: GOLDEN_ANGLE }
   ];
 
   const totalPetals = whorls.reduce((s, w) => s + w.count, 0);
@@ -351,115 +334,85 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
       petalsRemaining -= wordsThisPetal;
       petalsLeft--;
 
-      const angle = (p / w.count) * Math.PI * 2 + w.phase + (rng() - 0.5) * 0.055;
+      const angle = (p / w.count) * Math.PI * 2 + w.phase + (rng() - 0.5) * 0.04;
       const radialDir = new THREE.Vector3()
         .addScaledVector(headFrame.right, Math.cos(angle))
         .addScaledVector(headFrame.up, Math.sin(angle))
         .normalize();
-      // Hinge tangent axis: R x F gives right-hand rotation toward +headForward (closing bud forward!)
+      // R x F gives right-hand rotation toward +headForward (closing bud forward!)
       const tangentDir = new THREE.Vector3().crossVectors(radialDir, headForward).normalize();
 
       const petalLen = THREE.MathUtils.lerp(w.lenMin, w.lenMax, rng());
-      const petalW = w.maxW * (0.9 + rng() * 0.22);
-      const twistSeed = (rng() - 0.5) * 0.16;
-      const swaySeed = (rng() - 0.5) * 0.18;
-      const ruffleFreq = 2.5 + rng() * 1.5;
+      const petalW = w.maxW * (0.92 + rng() * 0.16);
+      const twistSeed = (rng() - 0.5) * 0.14;
+      const swaySeed = (rng() - 0.5) * 0.12;
+      const ruffleFreq = 3.0;
 
       const hinge = headCenter
         .clone()
         .addScaledVector(radialDir, w.rBase)
-        .addScaledVector(headForward, w.zOff + (rng() - 0.5) * 0.09);
+        .addScaledVector(headForward, w.zOff + (rng() - 0.5) * 0.06);
 
       const qPetalBase = new THREE.Quaternion().setFromAxisAngle(tangentDir, w.tiltOpen);
       const qTwist = new THREE.Quaternion().setFromAxisAngle(radialDir, twistSeed);
       const qRot = qPetalBase.premultiply(qTwist);
+      const closedDelta = w.closedAngle - w.tiltOpen + (rng() - 0.5) * 0.06;
 
-      // Compute closed delta so Scene 5 forms an authentic tight overlapping conical-round sunflower bud
-      const closedDelta = w.closedAngle - w.tiltOpen + (rng() - 0.5) * 0.08;
-
-      for (let k = 0; k < wordsThisPetal; k++) {
-        // Parametric (u: base->tip, v: left->right)
-        const uRaw = Math.pow(rng(), 0.90);
-        const u = Math.min(0.995, uRaw);
-
-        // Nonlinear v sampling concentrates words on outer petal margins & longitudinal veins
-        let v;
-        const pick = rng();
-        if (pick < 0.34) {
-          // Crisp bright luminous petal margins
-          v = (rng() < 0.5 ? -1 : 1) * (0.78 + rng() * 0.22);
-        } else if (pick < 0.52) {
-          // Central mid-vein & parallel ridges
-          const veinPick = Math.floor(rng() * 3) - 1; // -1, 0, +1
-          v = veinPick * 0.42 + (rng() - 0.5) * 0.14;
-        } else {
-          // Lush translucent petal blade interior
-          v = (rng() * 2 - 1) * 0.95;
-        }
-
-        // Lanceolate-ovate sunflower ray floret width profile
-        const widthEnv = Math.sin(Math.pow(u, 0.62) * Math.PI * 0.98) * (0.86 + 0.18 * (1 - u)) + (1 - u) * 0.12;
+      // Exact parametric surface evaluator (shared by position & finite-diff normal/tangent!)
+      const evalPetal = (u, v) => {
+        const widthEnv = Math.sin(Math.pow(u, 0.58) * Math.PI * 0.99) * (0.88 + 0.16 * (1 - u)) + (1 - u) * 0.10;
         const localR = u * petalLen;
         const localT = v * petalW * 0.5 * widthEnv + Math.sin(u * Math.PI) * swaySeed;
-
-        // Bézier lengthwise arch + gentle tip droop + delicate crosswise concave cup + vein pleats
+        // Graceful arch + tip droop + concave silk scoop + subtle longitudinal venation ridges
         const archZ =
-          Math.sin(u * Math.PI * 0.95) * 0.48 -
-          Math.pow(u, 2.35) * w.droop +
-          (v * v) * 0.17 * Math.sin(u * Math.PI) +
-          Math.cos(v * ruffleFreq * Math.PI) * 0.045 * Math.sin(u * Math.PI);
-
-        const localVec = new THREE.Vector3()
+          Math.sin(u * Math.PI * 0.92) * 0.56 -
+          Math.pow(u, 2.25) * w.droop +
+          v * v * 0.24 * Math.sin(u * Math.PI) +
+          Math.cos(v * ruffleFreq * Math.PI) * 0.042 * Math.sin(u * Math.PI);
+        const lv = new THREE.Vector3()
           .addScaledVector(radialDir, localR)
           .addScaledVector(tangentDir, localT)
           .addScaledVector(headForward, archZ)
           .applyQuaternion(qRot);
+        return hinge.clone().add(lv);
+      };
 
-        const pos = hinge.clone().add(localVec);
-
-        // Approximate surface normal for crisp lighting & tangent text orientation
-        const dArchDu =
-          Math.cos(u * Math.PI * 0.95) * Math.PI * 0.95 * 0.48 -
-          2.35 * Math.pow(Math.max(u, 0.01), 1.35) * w.droop;
-        const uDir = radialDir.clone().multiplyScalar(petalLen).addScaledVector(headForward, dArchDu).normalize().applyQuaternion(qRot);
-        const vDir = tangentDir.clone().addScaledVector(headForward, 2 * v * 0.17 * Math.sin(u * Math.PI) / Math.max(petalW * widthEnv, 0.25)).normalize().applyQuaternion(qRot);
+      const emitPetalWord = (u, v, isRim, isVein, rowFlowAlongU) => {
+        const pos = evalPetal(u, v);
+        const eps = 0.018;
+        const uDir = evalPetal(Math.min(0.998, u + eps), v).sub(evalPetal(Math.max(0.002, u - eps), v)).normalize();
+        const vDir = evalPetal(u, Math.min(1, v + eps)).sub(evalPetal(u, Math.max(-1, v - eps))).normalize();
         const normal = new THREE.Vector3().crossVectors(uDir, vDir).normalize();
         if (normal.dot(headForward) < 0) normal.negate();
 
-        // Mix lengthwise (72%) and crosswise (28%) woven typography just like the reference video!
-        const lengthwise = rng() < 0.72;
-        const wRight = (lengthwise ? uDir : vDir).clone().normalize();
-        // Flip words gracefully so they stay readable
-        if (wRight.dot(headFrame.right) < -0.25 && rng() < 0.5) {
+        // Structured alignment: words flow cleanly along petal curves (zero chaotic noise!)
+        const wRight = (rowFlowAlongU ? uDir : vDir).clone().normalize();
+        if (wRight.dot(headFrame.right) < -0.35) {
           wRight.negate();
         }
         const wUp = new THREE.Vector3().crossVectors(normal, wRight).normalize();
         const q = new THREE.Quaternion();
         quatFromBasis(wRight, wUp, normal, q);
 
-        // Slight organic angular jitter
-        const jitterQ = new THREE.Quaternion().setFromAxisAngle(normal, (rng() - 0.5) * 0.22);
-        q.premultiply(jitterQ);
-
-        // Rich golden-yellow sunflower color gradient (warm amber throat -> luminous gold body -> sunlit rim/tip)
-        const edgeGlow = Math.pow(Math.abs(v), 1.6);
+        // Rich velvety golden-amber body with razor-sharp bright champagne-gold outer rims!
         const color = new THREE.Color();
-        if (u < 0.22) {
-          color.copy(cDeepAmber).lerp(cAmber, u / 0.22);
-        } else if (u < 0.65) {
-          color.copy(cAmber).lerp(cGold, (u - 0.22) / 0.43);
+        if (u < 0.20) {
+          color.copy(cDeepAmber).lerp(cAmber, u / 0.20);
+        } else if (u < 0.62) {
+          color.copy(cAmber).lerp(cGold, (u - 0.20) / 0.42);
         } else {
-          color.copy(cGold).lerp(cYellow, (u - 0.65) / 0.35);
+          color.copy(cGold).lerp(cYellow, (u - 0.62) / 0.38);
         }
-        // Highlight outer whorl slightly richer amber, inner whorl brighter sunlit gold, margins glowing
-        color.lerp(cPaleGold, edgeGlow * 0.52);
-        if (w.whorlNorm === 0.0) color.lerp(cDeepAmber, 0.22);
-        if (w.whorlNorm === 1.0) color.lerp(cYellow, 0.26);
-        // Subtle warm shading variance so layered translucent text pops!
-        const shade = 0.74 + rng() * 0.36;
-        color.multiplyScalar(shade);
+        if (w.whorlNorm === 0.0) color.lerp(cDeepAmber, 0.24);
+        if (w.whorlNorm === 1.0) color.lerp(cYellow, 0.20);
+        if (isRim) {
+          color.lerp(cRimChampagne, 0.78);
+        } else if (isVein) {
+          color.lerp(cYellow, 0.42);
+        } else {
+          color.multiplyScalar(0.84 + 0.16 * Math.abs(v));
+        }
 
-        const isEdge = Math.abs(v) > 0.78 || u > 0.86;
         pushInstance({
           pos,
           q,
@@ -469,19 +422,54 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
           closedDelta,
           whorlNorm: w.whorlNorm,
           uCoord: u,
-          petalExtra: (p % 7) / 7,
+          petalExtra: isRim ? 1.0 : 0.0,
           partId: PART_IDS.PETAL,
           growthParam: u * 0.7 + w.whorlNorm * 0.3,
-          scale: (isEdge ? 0.135 : 0.16) * (0.78 + rng() * 0.62),
-          windWeight: 0.35 + u * 0.95,
-          glowWeight: isEdge ? 0.72 : 0.28 + (1 - u) * 0.12
+          scale: (isRim ? 0.095 : isVein ? 0.105 : 0.118) * (0.90 + rng() * 0.18),
+          windWeight: 0.32 + u * 0.92,
+          glowWeight: isRim ? 0.48 : isVein ? 0.18 : 0.08
         });
+      };
+
+      // A) Razor-sharp double luminous outline rows along BOTH petal margins!
+      const rimCount = Math.max(24, Math.floor(wordsThisPetal * 0.20));
+      const perSide = Math.floor(rimCount / 2);
+      for (let s = 0; s < 2; s++) {
+        const sideSign = s === 0 ? -1 : 1;
+        for (let r = 0; r < perSide; r++) {
+          const u = 0.03 + (r / Math.max(1, perSide - 1)) * 0.955;
+          emitPetalWord(u, sideSign * 0.975, true, false, true);
+        }
+      }
+
+      // B) Crisp parallel silk calligraphy rib lanes spanning base → tip!
+      const used = perSide * 2;
+      const bodyCount = Math.max(1, wordsThisPetal - used);
+      const lanes = 11; // crisp longitudinal curved rows across petal width
+      const rowsPerLane = Math.max(1, Math.floor(bodyCount / lanes));
+      let emitted = 0;
+      for (let l = 0; l < lanes; l++) {
+        const vNorm = -0.86 + (l / (lanes - 1)) * 1.72;
+        const isVein = l === 5 || l === 2 || l === 8;
+        const stagger = (l % 2) * 0.02;
+        for (let r = 0; r < rowsPerLane && emitted < bodyCount; r++) {
+          const u = Math.min(0.985, Math.max(0.025, 0.03 + (r / Math.max(1, rowsPerLane)) * 0.93 + stagger + (rng() - 0.5) * 0.012));
+          const v = vNorm + (rng() - 0.5) * 0.025;
+          emitPetalWord(u, v, u > 0.91, isVein, true);
+          emitted++;
+        }
+      }
+      // Fill any remainder along the bright tip crest
+      while (emitted < bodyCount) {
+        const tTip = emitted / Math.max(1, bodyCount - rowsPerLane * lanes);
+        emitPetalWord(0.90 + rng() * 0.085, (tTip * 2 - 1) * 0.72, true, false, false);
+        emitted++;
       }
     }
   }
 
   // =========================================================================
-  // 2. CENTRAL SUNFLOWER DISC — Fibonacci spiral (golden angle 137.5078 deg)
+  // 2. CENTRAL SUNFLOWER DISC — EXACT FIBONACCI PHYLLOTAXIS SPIRAL (137.508°)
   // =========================================================================
   const discCount = distribution.disc;
   for (let i = 0; i < discCount; i++) {
@@ -490,49 +478,44 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
     const r = rNorm * discRadius;
     const theta = i * GOLDEN_ANGLE;
 
-    // Domed mature sunflower torus cushion + soft central dimple
     const dome =
-      0.76 * Math.pow(Math.max(0, 1 - rNorm * rNorm), 0.72) +
-      0.16 * Math.exp(-Math.pow((rNorm - 0.84) / 0.14, 2)) -
-      0.14 * Math.exp(-Math.pow(rNorm / 0.24, 2));
+      0.82 * Math.pow(Math.max(0, 1 - rNorm * rNorm), 0.72) +
+      0.18 * Math.exp(-Math.pow((rNorm - 0.85) / 0.13, 2)) -
+      0.15 * Math.exp(-Math.pow(rNorm / 0.24, 2));
 
     const radialDir = new THREE.Vector3()
       .addScaledVector(headFrame.right, Math.cos(theta))
       .addScaledVector(headFrame.up, Math.sin(theta));
     const spiralTangent = new THREE.Vector3()
-      .addScaledVector(headFrame.right, -Math.sin(theta + 0.52))
-      .addScaledVector(headFrame.up, Math.cos(theta + 0.52))
+      .addScaledVector(headFrame.right, -Math.sin(theta + 0.58))
+      .addScaledVector(headFrame.up, Math.cos(theta + 0.58))
       .normalize();
 
     const pos = headCenter
       .clone()
       .addScaledVector(radialDir, r)
-      .addScaledVector(headForward, dome + (rng() - 0.5) * 0.14);
+      .addScaledVector(headForward, dome);
 
-    // Surface normal tilts outward smoothly on the dome
-    const slope = -0.95 * rNorm;
-    const normal = headForward.clone().addScaledVector(radialDir, -slope * 0.48).normalize();
+    const slope = -1.05 * rNorm;
+    const normal = headForward.clone().addScaledVector(radialDir, -slope * 0.52).normalize();
     const wRight = spiralTangent.clone().projectOnPlane(normal).normalize();
     if (wRight.lengthSq() < 0.01) wRight.copy(headFrame.right);
     const wUp = new THREE.Vector3().crossVectors(normal, wRight).normalize();
     const q = new THREE.Quaternion();
     quatFromBasis(wRight, wUp, normal, q);
-    const jitter = new THREE.Quaternion().setFromAxisAngle(normal, (rng() - 0.5) * 0.55);
-    q.premultiply(jitter);
 
-    // Emphasize Fibonacci parastichy bands visually via subtle warm/dark alternating spiral tint!
-    const parastichy = Math.sin(theta * 21.0 + rNorm * 14.0) * 0.5 + 0.5;
+    // Clear Fibonacci parastichy spirals contrasting dark espresso core vs golden pollen rim!
+    const spiralA = Math.sin(theta * 21.0 + rNorm * 12.0) * 0.5 + 0.5;
+    const spiralB = Math.sin(theta * 34.0 - rNorm * 10.0) * 0.5 + 0.5;
+    const parastichy = Math.max(spiralA, spiralB * 0.8);
     const color = new THREE.Color();
-    if (rNorm < 0.34) {
-      color.copy(cDiscDark).lerp(cDiscBrown, parastichy * 0.72 + rng() * 0.22);
-    } else if (rNorm < 0.74) {
-      color.copy(cDiscBrown).lerp(cDiscWarm, ((rNorm - 0.34) / 0.40) * 0.65 + parastichy * 0.25);
+    if (rNorm < 0.36) {
+      color.copy(cDiscCore).lerp(cDiscBrown, parastichy * 0.65);
+    } else if (rNorm < 0.76) {
+      color.copy(cDiscBrown).lerp(cDiscWarm, ((rNorm - 0.36) / 0.40) * 0.72 + parastichy * 0.25);
     } else {
-      // Golden-pollen outer ring of blooming disc florets
-      color.copy(cDiscWarm).lerp(cAmber, (rNorm - 0.74) / 0.26);
-      color.lerp(cGold, parastichy * 0.45);
+      color.copy(cDiscWarm).lerp(cAmber, (rNorm - 0.76) / 0.24).lerp(cYellow, parastichy * 0.52);
     }
-    color.multiplyScalar(0.84 + rng() * 0.42);
 
     pushInstance({
       pos,
@@ -543,17 +526,17 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
       closedDelta: 0,
       whorlNorm: rNorm,
       uCoord: rNorm,
-      petalExtra: 0,
+      petalExtra: rNorm > 0.88 ? 1.0 : 0.0,
       partId: PART_IDS.DISC,
       growthParam: rNorm,
-      scale: (rNorm > 0.78 ? 0.12 : 0.10) * (0.82 + rng() * 0.50),
-      windWeight: 0.22,
-      glowWeight: rNorm > 0.78 ? 0.52 : 0.10 + parastichy * 0.14
+      scale: (rNorm > 0.80 ? 0.095 : 0.076) * (0.90 + rng() * 0.22),
+      windWeight: 0.20,
+      glowWeight: rNorm > 0.82 ? 0.34 : 0.04 + parastichy * 0.08
     });
   }
 
   // =========================================================================
-  // 3. SEPALS / INVOLUCRAL BRACTS (21 pointed emerald bracts cupping back of flower)
+  // 3. SEPALS / INVOLUCRAL BRACTS (21 crisp emerald bracts with luminous edges)
   // =========================================================================
   const sepalCount = 21;
   let sepalsRemaining = distribution.sepals;
@@ -563,7 +546,7 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
     sepalsRemaining -= wordsHere;
     sepalsLeft--;
 
-    const angle = (s / sepalCount) * Math.PI * 2 + 0.14 + (rng() - 0.5) * 0.08;
+    const angle = (s / sepalCount) * Math.PI * 2 + 0.14;
     const radialDir = new THREE.Vector3()
       .addScaledVector(headFrame.right, Math.cos(angle))
       .addScaledVector(headFrame.up, Math.sin(angle))
@@ -571,111 +554,145 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
     const tangentDir = new THREE.Vector3().crossVectors(radialDir, headForward).normalize();
     const hinge = headCenter
       .clone()
-      .addScaledVector(radialDir, discRadius * 0.52 + (s % 2) * 0.22)
+      .addScaledVector(radialDir, discRadius * 0.54 + (s % 2) * 0.20)
       .addScaledVector(headForward, -0.58 - (s % 2) * 0.12);
 
-    const len = 2.65 + rng() * 0.65;
-    const maxW = 1.05;
+    const len = 2.75 + (s % 3) * 0.24;
+    const maxW = 1.08;
     const openTilt = -0.35 - (s % 2) * 0.12;
     const qBase = new THREE.Quaternion().setFromAxisAngle(tangentDir, openTilt);
-    const closedDelta = 1.62; // hugs golden bud closed in Scene 5
+    const closedDelta = 1.66;
 
-    for (let k = 0; k < wordsHere; k++) {
-      const u = Math.pow(rng(), 0.88);
-      const v = rng() < 0.4 ? (rng() < 0.5 ? -1 : 1) * (0.76 + rng() * 0.24) : rng() * 2 - 1;
-      const wEnv = Math.pow(1 - u, 0.72) * Math.sin(Math.min(1, u * 4) * Math.PI * 0.5);
+    const evalSepal = (u, v) => {
+      const wEnv = Math.pow(Math.max(0, 1 - u), 0.72) * Math.sin(Math.min(1, u * 4) * Math.PI * 0.5);
       const localR = u * len;
       const localT = v * maxW * 0.5 * (wEnv + 0.08);
-      const archZ = -0.25 * u * u + 0.22 * Math.sin(u * Math.PI);
-
-      const localVec = new THREE.Vector3()
+      const archZ = -0.22 * u * u + 0.20 * Math.sin(u * Math.PI);
+      const lv = new THREE.Vector3()
         .addScaledVector(radialDir, localR)
         .addScaledVector(tangentDir, localT)
         .addScaledVector(headForward, archZ)
         .applyQuaternion(qBase);
+      return hinge.clone().add(lv);
+    };
 
-      const pos = hinge.clone().add(localVec);
+    const lanes = 5;
+    const rows = Math.max(1, Math.floor(wordsHere / lanes));
+    let emitted = 0;
+    for (let l = 0; l < lanes; l++) {
+      const v = -0.96 + (l / (lanes - 1)) * 1.92;
+      const isEdge = l === 0 || l === lanes - 1;
+      for (let r = 0; r < rows && emitted < wordsHere; r++) {
+        const u = 0.04 + (r / Math.max(1, rows)) * 0.94;
+        const pos = evalSepal(u, v);
+        const uDir = evalSepal(Math.min(1, u + 0.02), v).sub(evalSepal(Math.max(0, u - 0.02), v)).normalize();
+        const normal = new THREE.Vector3().crossVectors(uDir, tangentDir).normalize();
+        if (normal.dot(headForward) < 0) normal.negate();
+        const wUp = new THREE.Vector3().crossVectors(normal, uDir).normalize();
+        const q = new THREE.Quaternion();
+        quatFromBasis(uDir, wUp, normal, q);
+
+        const color = cSepalDark.clone().lerp(cSepalBright, isEdge ? 0.85 : u * 0.55);
+        pushInstance({
+          pos,
+          q,
+          color,
+          hingePos: hinge,
+          hingeAxis: tangentDir,
+          closedDelta,
+          whorlNorm: 0,
+          uCoord: u,
+          petalExtra: isEdge ? 1.0 : 0.0,
+          partId: PART_IDS.SEPAL,
+          growthParam: u,
+          scale: (isEdge ? 0.095 : 0.11) * (0.9 + rng() * 0.18),
+          windWeight: 0.25 + u * 0.35,
+          glowWeight: isEdge ? 0.42 : 0.10
+        });
+        emitted++;
+      }
+    }
+    while (emitted < wordsHere) {
+      const u = rng();
+      const pos = evalSepal(u, (rng() < 0.5 ? -1 : 1) * 0.96);
       const uDir = radialDir.clone().applyQuaternion(qBase).normalize();
       const normal = new THREE.Vector3().crossVectors(uDir, tangentDir).normalize();
-      if (normal.dot(headForward) < 0) normal.negate();
-      const wUp = new THREE.Vector3().crossVectors(normal, uDir).normalize();
       const q = new THREE.Quaternion();
-      quatFromBasis(uDir, wUp, normal, q);
+      quatFromBasis(uDir, new THREE.Vector3().crossVectors(normal, uDir).normalize(), normal, q);
+      pushInstance({
+        pos, q, color: cSepalBright, hingePos: hinge, hingeAxis: tangentDir, closedDelta,
+        whorlNorm: 0, uCoord: u, petalExtra: 1.0, partId: PART_IDS.SEPAL, growthParam: u,
+        scale: 0.095, windWeight: 0.3, glowWeight: 0.38
+      });
+      emitted++;
+    }
+  }
 
-      const isEdge = Math.abs(v) > 0.75 || u > 0.82;
-      const color = cSepalDark.clone().lerp(cSepalBright, u * 0.7 + (isEdge ? 0.35 : 0));
-      if (u > 0.85) color.lerp(cAmber, 0.25);
+  // =========================================================================
+  // 4. STEM — NEAT VERTICAL CYLINDRICAL COLUMNS (matches reference frame_08.jpg!)
+  // =========================================================================
+  const stemCols = 24;
+  const stemRows = Math.floor(distribution.stem / stemCols);
+  let stemEmitted = 0;
+  for (let c = 0; c < stemCols; c++) {
+    const theta = (c / stemCols) * Math.PI * 2;
+    for (let r = 0; r < stemRows; r++) {
+      const t = Math.min(0.995, (r + (c % 2) * 0.45) / stemRows);
+      const spine = stemCurve.getPoint(t);
+      const tangent = stemCurve.getTangent(t).normalize();
+      const ref = Math.abs(tangent.z) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+      const binormal = new THREE.Vector3().crossVectors(tangent, ref).normalize();
+      const normalRef = new THREE.Vector3().crossVectors(binormal, tangent).normalize();
+
+      const rad = getStemRadius(t);
+      const outDir = binormal.clone().multiplyScalar(Math.cos(theta)).addScaledVector(normalRef, Math.sin(theta)).normalize();
+      const pos = spine.clone().addScaledVector(outDir, rad);
+
+      // Strictly vertical aligned words running up the stem like reference frame_08.jpg!
+      const wRight = tangent.clone();
+      const wUp = new THREE.Vector3().crossVectors(outDir, wRight).normalize();
+      const q = new THREE.Quaternion();
+      quatFromBasis(wRight, wUp, outDir, q);
+
+      const ridge = Math.sin(theta * 6.0) * 0.5 + 0.5;
+      const color = cStemDark.clone().lerp(cStemMid, 0.35 + ridge * 0.55).lerp(cStemBright, ridge > 0.78 ? 0.45 : 0.0);
 
       pushInstance({
         pos,
         q,
         color,
-        hingePos: hinge,
-        hingeAxis: tangentDir,
-        closedDelta,
-        whorlNorm: 0,
-        uCoord: u,
-        petalExtra: 0,
-        partId: PART_IDS.SEPAL,
-        growthParam: u,
-        scale: 0.145 * (0.85 + rng() * 0.45),
-        windWeight: 0.28 + u * 0.35,
-        glowWeight: isEdge ? 0.72 : 0.36
+        partId: PART_IDS.STEM,
+        growthParam: t,
+        scale: 0.105 * (0.92 + rng() * 0.16),
+        windWeight: t * 0.42,
+        glowWeight: ridge > 0.78 ? 0.28 : 0.08
       });
+      stemEmitted++;
     }
   }
-
-  // =========================================================================
-  // 4. STEM (Cylindrical wrapped typography along Catmull-Rom spline + receptacle)
-  // =========================================================================
-  const stemCount = distribution.stem;
-  for (let i = 0; i < stemCount; i++) {
-    const t = Math.pow(rng(), 0.96);
+  while (stemEmitted < distribution.stem) {
+    const t = rng();
     const spine = stemCurve.getPoint(t);
     const tangent = stemCurve.getTangent(t).normalize();
-    const ref = Math.abs(tangent.z) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
-    const binormal = new THREE.Vector3().crossVectors(tangent, ref).normalize();
-    const normalRef = new THREE.Vector3().crossVectors(binormal, tangent).normalize();
-
     const theta = rng() * Math.PI * 2;
-    const rad = getStemRadius(t) * (0.86 + rng() * 0.22);
-    const outDir = binormal.clone().multiplyScalar(Math.cos(theta)).addScaledVector(normalRef, Math.sin(theta)).normalize();
-    const pos = spine.clone().addScaledVector(outDir, rad);
-
-    // Fibrous vertical + subtle helical wrapped words
-    const helDir = tangent.clone().multiplyScalar(0.86).addScaledVector(new THREE.Vector3().crossVectors(outDir, tangent), (rng() < 0.5 ? 1 : -1) * 0.5).normalize();
-    const wRight = rng() < 0.65 ? helDir : new THREE.Vector3().crossVectors(outDir, tangent).normalize();
-    const wUp = new THREE.Vector3().crossVectors(outDir, wRight).normalize();
+    const outDir = new THREE.Vector3(Math.cos(theta), 0, Math.sin(theta)).normalize();
+    const pos = spine.clone().addScaledVector(outDir, getStemRadius(t));
     const q = new THREE.Quaternion();
-    quatFromBasis(wRight, wUp, outDir, q);
-
-    // Brighter emerald highlights along stem ridges (like reference video stem glow!)
-    const ridge = Math.sin(theta * 5.0 + t * 8.0) * 0.5 + 0.5;
-    const color = cStemDark.clone().lerp(cStemMid, ridge * 0.8 + rng() * 0.2).lerp(cStemBright, ridge > 0.72 ? (ridge - 0.72) * 3.1 : 0.08);
-    if (t > 0.88) color.lerp(cSepalBright, 0.35);
-
-    pushInstance({
-      pos,
-      q,
-      color,
-      partId: PART_IDS.STEM,
-      growthParam: t,
-      scale: 0.145 * (0.82 + rng() * 0.52),
-      windWeight: t * 0.45,
-      glowWeight: 0.48 + ridge * 0.35
-    });
+    quatFromBasis(tangent, new THREE.Vector3().crossVectors(outDir, tangent).normalize(), outDir, q);
+    pushInstance({ pos, q, color: cStemMid, partId: PART_IDS.STEM, growthParam: t, scale: 0.10, windWeight: t * 0.4, glowWeight: 0.12 });
+    stemEmitted++;
   }
 
   // =========================================================================
-  // 5. LEAVES & VEINS (6 iconic heart-shaped cordate sunflower leaves with explicit veins)
+  // 5. LEAVES & VEINS — CRISP CORDATE OUTLINES, MIDRIB, PINNATE VEINS & SILK ROWS
   // =========================================================================
   const leafConfigs = [
-    { stemT: 0.25, yaw: -0.95, pitch: 0.30, len: 4.9, width: 3.7, droop: 1.15, share: 0.21 },
-    { stemT: 0.34, yaw: 1.12, pitch: 0.24, len: 4.6, width: 3.45, droop: 1.05, share: 0.20 },
-    { stemT: 0.48, yaw: -2.25, pitch: 0.34, len: 4.1, width: 3.1, droop: 0.90, share: 0.18 },
-    { stemT: 0.58, yaw: 2.38, pitch: 0.38, len: 3.7, width: 2.75, droop: 0.78, share: 0.16 },
-    { stemT: 0.70, yaw: -0.32, pitch: 0.46, len: 3.15, width: 2.35, droop: 0.62, share: 0.13 },
-    { stemT: 0.78, yaw: 0.58, pitch: 0.52, len: 2.7, width: 2.0, droop: 0.52, share: 0.12 }
+    { stemT: 0.24, yaw: -0.92, pitch: 0.30, len: 5.1, width: 3.85, droop: 1.15, share: 0.21 },
+    { stemT: 0.34, yaw: 1.08, pitch: 0.24, len: 4.75, width: 3.55, droop: 1.05, share: 0.20 },
+    { stemT: 0.48, yaw: -2.22, pitch: 0.34, len: 4.2, width: 3.15, droop: 0.90, share: 0.18 },
+    { stemT: 0.58, yaw: 2.34, pitch: 0.38, len: 3.8, width: 2.8, droop: 0.78, share: 0.16 },
+    { stemT: 0.70, yaw: -0.34, pitch: 0.46, len: 3.25, width: 2.4, droop: 0.62, share: 0.13 },
+    { stemT: 0.78, yaw: 0.56, pitch: 0.52, len: 2.8, width: 2.05, droop: 0.52, share: 0.12 }
   ];
 
   let leavesRemaining = distribution.leaves;
@@ -689,83 +706,40 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
     const sideVec = new THREE.Vector3(Math.cos(lc.yaw), 0, -Math.sin(lc.yaw)).normalize();
     const upBase = new THREE.Vector3(0, 1, 0);
 
-    // Leaf axis tilted upward initially
     const leafAxis = outXZ.clone().multiplyScalar(Math.cos(lc.pitch)).addScaledVector(upBase, Math.sin(lc.pitch)).normalize();
     const leafNormalBase = new THREE.Vector3().crossVectors(sideVec, leafAxis).normalize();
     if (leafNormalBase.y < 0) leafNormalBase.negate();
 
-    // Helper for cordate-ovate sunflower leaf shape & surface position
     const evalLeaf = (u, vSide) => {
-      // Heart/cordate base swelling rapidly near petiole, serrated wavy edge, acuminate pointed tip
       const baseCordate = Math.sin(Math.pow(u, 0.45) * Math.PI * 0.98);
-      const serration = 1.0 + 0.055 * Math.sin(u * Math.PI * 18.0) * Math.sin(u * Math.PI);
+      const serration = 1.0 + 0.06 * Math.sin(u * Math.PI * 18.0) * Math.sin(u * Math.PI);
       const halfW = lc.width * 0.5 * baseCordate * (1.0 - 0.16 * u) * serration;
       const petioleDip = -0.35 * Math.pow(1 - u, 3.0) * Math.abs(vSide);
-
       const distOut = u * lc.len + petioleDip;
       const distSide = vSide * halfW;
-      const arch = Math.sin(u * Math.PI * 0.85) * 0.58 - Math.pow(u, 2.1) * lc.droop;
-      const cup = Math.pow(Math.abs(vSide), 1.55) * 0.34 * Math.sin(u * Math.PI);
-      const veinRipple = Math.sin((u * 9.0 - Math.abs(vSide) * 3.8) * Math.PI) * 0.032 * Math.sin(u * Math.PI);
-
-      const p = attach
+      const arch = Math.sin(u * Math.PI * 0.85) * 0.62 - Math.pow(u, 2.1) * lc.droop;
+      const cup = Math.pow(Math.abs(vSide), 1.55) * 0.38 * Math.sin(u * Math.PI);
+      return attach
         .clone()
         .addScaledVector(leafAxis, distOut)
         .addScaledVector(sideVec, distSide)
-        .addScaledVector(leafNormalBase, arch + cup + veinRipple);
-      return p;
+        .addScaledVector(leafNormalBase, arch + cup);
     };
 
-    for (let k = 0; k < wordsHere; k++) {
-      const mode = rng();
-      let u, vSide, isVein = false, isEdge = false;
-
-      if (mode < 0.16) {
-        // Primary central midrib
-        u = rng();
-        vSide = (rng() - 0.5) * 0.06;
-        isVein = true;
-      } else if (mode < 0.40) {
-        // 6 pairs of arching pinnate secondary veins
-        const veinIdx = Math.floor(rng() * 6);
-        const startU = 0.08 + veinIdx * 0.135;
-        const s = rng();
-        const side = rng() < 0.5 ? -1 : 1;
-        vSide = side * Math.pow(s, 0.92) * 0.96;
-        u = Math.min(0.99, startU + Math.pow(s, 1.35) * (0.18 + (1 - startU) * 0.22));
-        isVein = true;
-      } else if (mode < 0.56) {
-        // Bright serrated leaf margin
-        u = 0.04 + rng() * 0.95;
-        vSide = (rng() < 0.5 ? -1 : 1) * (0.94 + rng() * 0.06);
-        isEdge = true;
-      } else {
-        // Delicate translucent interior leaf blade
-        u = Math.pow(rng(), 0.88);
-        vSide = (rng() * 2 - 1) * 0.94;
-      }
-
+    const emitLeafWord = (u, vSide, kind) => {
       const pos = evalLeaf(u, vSide);
-      const eps = 0.03;
-      const du = evalLeaf(Math.min(1, u + eps), vSide).sub(evalLeaf(Math.max(0, u - eps), vSide)).normalize();
+      const eps = 0.025;
+      const du = evalLeaf(Math.min(0.998, u + eps), vSide).sub(evalLeaf(Math.max(0.002, u - eps), vSide)).normalize();
       const dv = evalLeaf(u, Math.min(1, vSide + eps)).sub(evalLeaf(u, Math.max(-1, vSide - eps))).normalize();
       const normal = new THREE.Vector3().crossVectors(dv, du).normalize();
       if (normal.y < 0) normal.negate();
 
-      const wRight = (isVein ? du.clone().lerp(dv, Math.abs(vSide) * 0.6) : (rng() < 0.6 ? dv : du)).normalize();
+      const wRight = (kind === 'edge' || kind === 'midrib' ? du : du.clone().lerp(dv, vSide < 0 ? -0.45 : 0.45)).normalize();
       const wUp = new THREE.Vector3().crossVectors(normal, wRight).normalize();
       const q = new THREE.Quaternion();
       quatFromBasis(wRight, wUp, normal, q);
 
-      let color;
-      if (isVein) {
-        color = cLeafMain.clone().lerp(cLeafBright, 0.65 + rng() * 0.35);
-      } else if (isEdge) {
-        color = cLeafBright.clone().lerp(hexColor('#8FFFC0'), rng() * 0.45);
-      } else {
-        color = cLeafDark.clone().lerp(cLeafMid, 0.35 + u * 0.45 + rng() * 0.2);
-      }
-
+      const color = kind === 'edge' ? cLeafRim : kind === 'vein' || kind === 'midrib' ? cLeafVein : cLeafDark.clone().lerp(cLeafMid, 0.3 + u * 0.45);
       pushInstance({
         pos,
         q,
@@ -775,23 +749,64 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
         closedDelta: 0,
         whorlNorm: u,
         uCoord: u,
-        petalExtra: 0,
+        petalExtra: kind === 'edge' || kind === 'midrib' ? 1.0 : 0.0,
         partId: PART_IDS.LEAF,
-        growthParam: lc.stemT + u * 0.12, // grows smoothly after stem passes its attachment
-        scale: (isVein || isEdge ? 0.135 : 0.155) * (0.8 + rng() * 0.55),
-        windWeight: 0.3 + lc.stemT * 0.35 + u * 0.45,
-        glowWeight: isVein || isEdge ? 0.78 : 0.30
+        growthParam: lc.stemT + u * 0.12,
+        scale: (kind === 'edge' || kind === 'midrib' ? 0.092 : kind === 'vein' ? 0.096 : 0.112) * (0.92 + rng() * 0.16),
+        windWeight: 0.28 + lc.stemT * 0.35 + u * 0.45,
+        glowWeight: kind === 'edge' ? 0.46 : kind === 'vein' || kind === 'midrib' ? 0.26 : 0.05
       });
+    };
+
+    const edgeEach = Math.floor(wordsHere * 0.10);
+    const midCount = Math.floor(wordsHere * 0.12);
+    const veinPairs = 6;
+    const perVein = Math.floor((wordsHere * 0.28) / (veinPairs * 2));
+
+    for (let i = 0; i < edgeEach; i++) {
+      const u = 0.03 + (i / Math.max(1, edgeEach - 1)) * 0.96;
+      emitLeafWord(u, -0.99, 'edge');
+      emitLeafWord(u, 0.99, 'edge');
+    }
+    for (let i = 0; i < midCount; i++) {
+      emitLeafWord(0.02 + (i / Math.max(1, midCount - 1)) * 0.97, 0.0, 'midrib');
+    }
+    for (let vp = 0; vp < veinPairs; vp++) {
+      const startU = 0.10 + vp * 0.13;
+      for (let side = -1; side <= 1; side += 2) {
+        for (let k = 0; k < perVein; k++) {
+          const s = (k + 0.5) / perVein;
+          const vSide = side * Math.pow(s, 0.92) * 0.96;
+          const u = Math.min(0.985, startU + Math.pow(s, 1.32) * (0.16 + (1 - startU) * 0.20));
+          emitLeafWord(u, vSide, 'vein');
+        }
+      }
+    }
+    const usedLeaf = edgeEach * 2 + midCount + veinPairs * 2 * perVein;
+    const bladeCount = Math.max(0, wordsHere - usedLeaf);
+    const bLanes = 12;
+    const bRows = Math.max(1, Math.floor(bladeCount / bLanes));
+    let bDone = 0;
+    for (let bl = 0; bl < bLanes; bl++) {
+      const vSide = -0.88 + (bl / (bLanes - 1)) * 1.76;
+      for (let br = 0; br < bRows && bDone < bladeCount; br++) {
+        const u = 0.04 + (br / Math.max(1, bRows)) * 0.92 + (bl % 2) * 0.02;
+        emitLeafWord(Math.min(0.98, u), vSide, 'blade');
+        bDone++;
+      }
+    }
+    while (bDone < bladeCount) {
+      emitLeafWord(0.06 + rng() * 0.88, (rng() * 2 - 1) * 0.9, 'blade');
+      bDone++;
     }
   }
 
   // =========================================================================
-  // 6. ROOTS (1 primary taproot + 6 lateral roots + 14 fine rootlets along Catmull-Rom)
+  // 6. ROOTS (1 primary taproot + 6 lateral roots + 12 fine rootlets)
   // =========================================================================
   const rootCurves = [];
-  // Primary taproot
   rootCurves.push({
-    radius: 0.30,
+    radius: 0.29,
     weight: 0.22,
     curve: new THREE.CatmullRomCurve3([
       new THREE.Vector3(0.0, -6.9, 0.0),
@@ -802,66 +817,55 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
     ])
   });
 
-  // 6 curving lateral roots
   for (let r = 0; r < 6; r++) {
-    const yaw = (r / 6) * Math.PI * 2 + (rng() - 0.5) * 0.38;
+    const yaw = (r / 6) * Math.PI * 2 + (rng() - 0.5) * 0.35;
     const startT = 0.06 + rng() * 0.24;
     const startP = rootCurves[0].curve.getPoint(startT);
-    const reach = 2.6 + rng() * 2.2;
-    const drop = 2.2 + rng() * 3.0;
+    const reach = 2.6 + rng() * 2.1;
+    const drop = 2.2 + rng() * 2.9;
     const dir = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
-    const mid = startP.clone().addScaledVector(dir, reach * 0.48).add(new THREE.Vector3((rng() - 0.5) * 0.7, -drop * 0.42, (rng() - 0.5) * 0.7));
-    const end = startP.clone().addScaledVector(dir, reach).add(new THREE.Vector3((rng() - 0.5) * 1.1, -drop, (rng() - 0.5) * 1.1));
+    const mid = startP.clone().addScaledVector(dir, reach * 0.48).add(new THREE.Vector3((rng() - 0.5) * 0.65, -drop * 0.42, (rng() - 0.5) * 0.65));
+    const end = startP.clone().addScaledVector(dir, reach).add(new THREE.Vector3((rng() - 0.5) * 1.0, -drop, (rng() - 0.5) * 1.0));
     const lateralCurve = new THREE.CatmullRomCurve3([startP, mid, end]);
-    rootCurves.push({ radius: 0.17, weight: 0.085, curve: lateralCurve });
+    rootCurves.push({ radius: 0.16, weight: 0.085, curve: lateralCurve });
 
-    // 2 fine rootlets per lateral root (+2 extra below)
     for (let b = 0; b < 2; b++) {
-      const bStart = lateralCurve.getPoint(0.32 + b * 0.32 + rng() * 0.12);
-      const bDir = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (b === 0 ? 1 : -1) * (0.45 + rng() * 0.45));
+      const bStart = lateralCurve.getPoint(0.32 + b * 0.32 + rng() * 0.1);
+      const bDir = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (b === 0 ? 1 : -1) * (0.45 + rng() * 0.42));
       const bMid = bStart.clone().addScaledVector(bDir, 0.8 + rng() * 0.5).add(new THREE.Vector3(0, -0.7 - rng() * 0.5, 0));
       const bEnd = bMid.clone().addScaledVector(bDir, 0.7 + rng() * 0.6).add(new THREE.Vector3(0, -0.8 - rng() * 0.6, 0));
-      rootCurves.push({
-        radius: 0.08,
-        weight: 0.0225,
-        curve: new THREE.CatmullRomCurve3([bStart, bMid, bEnd])
-      });
+      rootCurves.push({ radius: 0.08, weight: 0.0225, curve: new THREE.CatmullRomCurve3([bStart, bMid, bEnd]) });
     }
   }
 
   let rootsRemaining = distribution.roots;
   for (let ri = 0; ri < rootCurves.length; ri++) {
     const rc = rootCurves[ri];
-    const wordsHere = ri === rootCurves.length - 1 ? rootsRemaining : Math.round(distribution.roots * rc.weight);
-    rootsRemaining -= wordsHere;
-    const count = Math.max(0, wordsHere);
-
+    const count = Math.max(0, ri === rootCurves.length - 1 ? rootsRemaining : Math.round(distribution.roots * rc.weight));
+    rootsRemaining -= count;
+    const cols = ri === 0 ? 8 : 4;
     for (let k = 0; k < count; k++) {
-      const t = Math.pow(rng(), 0.92);
+      const t = Math.min(0.995, (k / Math.max(1, count)));
       const p = rc.curve.getPoint(t);
       const tang = rc.curve.getTangent(t).normalize();
       const ref = Math.abs(tang.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
       const b1 = new THREE.Vector3().crossVectors(tang, ref).normalize();
       const b2 = new THREE.Vector3().crossVectors(tang, b1).normalize();
-      const ang = rng() * Math.PI * 2;
-      const rad = rc.radius * (1 - t * 0.72) * (0.7 + rng() * 0.6);
+      const ang = ((k % cols) / cols) * Math.PI * 2;
+      const rad = rc.radius * (1 - t * 0.74);
       const out = b1.clone().multiplyScalar(Math.cos(ang)).addScaledVector(b2, Math.sin(ang)).normalize();
       const pos = p.clone().addScaledVector(out, rad);
-
-      const wUp = new THREE.Vector3().crossVectors(out, tang).normalize();
       const q = new THREE.Quaternion();
-      quatFromBasis(tang, wUp, out, q);
+      quatFromBasis(tang, new THREE.Vector3().crossVectors(out, tang).normalize(), out, q);
 
-      const color = cRootDark.clone().lerp(cRootMid, (1 - t) * 0.65 + rng() * 0.3).lerp(cRootWarm, t < 0.2 ? 0.35 : rng() * 0.25);
+      const color = cRootDark.clone().lerp(cRootMid, (1 - t) * 0.65).lerp(cRootWarm, t < 0.2 ? 0.35 : 0.10);
       pushInstance({
-        pos,
-        q,
-        color,
+        pos, q, color,
         partId: PART_IDS.ROOT,
         growthParam: ri === 0 ? t * 0.65 : 0.25 + t * 0.75,
-        scale: 0.13 * (1 - t * 0.32) * (0.8 + rng() * 0.5),
+        scale: 0.095 * (1 - t * 0.28),
         windWeight: 0.04,
-        glowWeight: 0.42 + (1 - t) * 0.18
+        glowWeight: 0.16
       });
     }
   }
@@ -872,33 +876,21 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
   while (cursor < totalCount) {
     const phi = rng() * Math.PI * 2;
     const theta = Math.acos(2 * rng() - 1);
-    const rad = 3.2 + Math.pow(rng(), 0.78) * 11.8;
+    const rad = 3.8 + Math.pow(rng(), 0.78) * 12.2;
     const pos = new THREE.Vector3(
-      headCenter.x + Math.sin(theta) * Math.cos(phi) * rad * 1.15,
-      headCenter.y - 2.4 + Math.cos(theta) * rad * 0.95,
-      headCenter.z + Math.sin(theta) * Math.sin(phi) * rad * 0.9
+      headCenter.x + Math.sin(theta) * Math.cos(phi) * rad * 1.2,
+      headCenter.y - 2.6 + Math.cos(theta) * rad * 0.92,
+      headCenter.z + Math.sin(theta) * Math.sin(phi) * rad * 0.85
     );
-
-    const q = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler((rng() - 0.5) * 0.5, (rng() - 0.5) * 0.8, (rng() - 0.5) * 0.4)
-    );
-    const tone = rng();
-    const color =
-      tone < 0.45
-        ? cYellow.clone().lerp(cPaleGold, rng())
-        : tone < 0.8
-          ? cAmber.clone().lerp(cGold, rng())
-          : hexColor('#FFF2CC');
-
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, (rng() - 0.5) * 0.12));
+    const color = rng() < 0.55 ? cYellow.clone().lerp(cRimChampagne, rng() * 0.5) : cAmber.clone().lerp(cGold, rng());
     pushInstance({
-      pos,
-      q,
-      color,
+      pos, q, color,
       partId: PART_IDS.POLLEN,
       growthParam: rng(),
-      scale: 0.12 + rng() * 0.16,
+      scale: 0.095 + rng() * 0.11,
       windWeight: 1.0,
-      glowWeight: 0.78
+      glowWeight: 0.55
     });
   }
 
@@ -908,20 +900,9 @@ export function generateSunflowerData(distribution, languageCount, wordScaleBoos
     headForward,
     seedCenter,
     attributes: {
-      finalPos,
-      floatPos,
-      seedPos,
-      sorryPos,
-      finalRot,
-      seedRot,
-      finalColor,
-      seedColor,
-      hingePos,
-      hingeAxis,
-      petalMeta,
-      meta,
-      aux,
-      langIndex
+      finalPos, floatPos, seedPos, sorryPos,
+      finalRot, seedRot, finalColor, seedColor,
+      hingePos, hingeAxis, petalMeta, meta, aux, langIndex
     }
   };
 }

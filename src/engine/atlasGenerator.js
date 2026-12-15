@@ -38,17 +38,17 @@ async function waitForFonts() {
 }
 
 function fitPhraseInCell(ctx, text, fontStack, cellW, cellH, direction) {
-  const maxW = cellW * 0.88;
-  const maxH = cellH * 0.66;
-  let size = Math.round(cellH * 0.56);
-  const minSize = Math.max(12, Math.round(cellH * 0.22));
+  const maxW = cellW * 0.90;
+  const maxH = cellH * 0.72;
+  let size = Math.round(cellH * 0.62);
+  const minSize = Math.max(14, Math.round(cellH * 0.24));
   ctx.direction = direction === 'rtl' ? 'rtl' : 'ltr';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   let metrics = null;
   while (size >= minSize) {
-    ctx.font = `500 ${size}px ${fontStack}`;
+    ctx.font = `600 ${size}px ${fontStack}`;
     metrics = ctx.measureText(text);
     const width = Math.max(metrics.width, 1);
     const asc = metrics.actualBoundingBoxAscent || size * 0.72;
@@ -60,7 +60,7 @@ function fitPhraseInCell(ctx, text, fontStack, cellW, cellH, direction) {
     size -= 2;
   }
 
-  ctx.font = `500 ${minSize}px ${fontStack}`;
+  ctx.font = `600 ${minSize}px ${fontStack}`;
   metrics = ctx.measureText(text);
   return {
     size: minSize,
@@ -80,37 +80,30 @@ function renderCell(ctx, lang, cellX, cellY, cellW, cellH, fontOverride) {
   ctx.rect(cellX + 2, cellY + 2, cellW - 4, cellH - 4);
   ctx.clip();
 
-  ctx.font = `500 ${fit.size}px ${fontStack}`;
+  ctx.font = `600 ${fit.size}px ${fontStack}`;
   ctx.direction = lang.direction === 'rtl' ? 'rtl' : 'ltr';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.globalCompositeOperation = 'lighter';
 
-  // Channel G: soft multi-pass luminous halo
+  // Channel G: delicate tight luminous aura (sharp, never soupy!)
   ctx.save();
   ctx.shadowColor = '#00ff00';
   ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = 0;
-  ctx.fillStyle = '#00aa00';
-  ctx.shadowBlur = Math.max(4, Math.round(cellH * 0.10));
+  ctx.fillStyle = '#009900';
+  ctx.shadowBlur = Math.max(3, Math.round(cellH * 0.065));
   ctx.fillText(lang.translation, cx, cy);
 
-  ctx.fillStyle = '#005500';
-  ctx.shadowBlur = Math.max(8, Math.round(cellH * 0.20));
+  ctx.fillStyle = '#004800';
+  ctx.shadowBlur = Math.max(6, Math.round(cellH * 0.14));
   ctx.fillText(lang.translation, cx, cy);
   ctx.restore();
 
-  // Channel R: ultra-crisp razor-sharp glyph stroke (zero shadow)
+  // Channel R: ultra-crisp editorial glyph stroke (zero shadow)
   ctx.save();
   ctx.fillStyle = '#ff0000';
   ctx.fillText(lang.translation, cx, cy);
-
-  // Subtle stroke thickness boost in R only for ultra-thin scripts when tiny
-  if (cellH < 96) {
-    ctx.lineWidth = 0.6;
-    ctx.strokeStyle = 'rgba(255, 0, 0, 0.45)';
-    ctx.strokeText(lang.translation, cx, cy);
-  }
   ctx.restore();
 
   ctx.restore();
@@ -181,8 +174,8 @@ export async function buildTypographyAtlases(languages, renderer, requestedSize 
         fit = renderCell(ctx, lang, cellX, cellY, cellW, cellH, 'system-ui, "Apple Color Emoji", sans-serif');
       }
 
-      // Trim tight UV window horizontally around phrase ink + padding for glow halo
-      const padX = Math.max(8, cellH * 0.22);
+      // Tight horizontal trim around ink so structured rows butt together cleanly like calligraphy ribbons!
+      const padX = Math.max(5, cellH * 0.10);
       const paddedW = Math.min(cellW, Math.max(cellH * 1.1, fit.width + padX * 2));
       const uStartPx = cellX + (cellW - paddedW) * 0.5;
 

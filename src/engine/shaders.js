@@ -119,8 +119,8 @@ void main() {
   );
   vec3 pFloat = aFloatPos + drift;
 
-  // Scale slightly larger while drifting free so Scene 1 reads as majestic readable phrases
-  float floatScaleMul = 1.65 + rnd * 1.4;
+  // Scene 1: keep lush readable luminous phrases right across the screen!
+  float floatScaleMul = 1.38 + rnd * 1.15;
 
   // Seed position (splits open symmetrically during germination!)
   vec3 pSeed = aSeedPos;
@@ -140,11 +140,11 @@ void main() {
   // Seed state: keep crisp outer shell subset (~26%) so 40,000 instances NEVER blow out into white!
   float isSeedShell = step(rnd, 0.26);
   vec3 pos = mix(pFloat, pSeed, gatherEase);
-  vec3 col = mix(mix(vec3(1.0, 0.86, 0.44), aFinalColor, 0.35), aSeedColor, gatherEase);
-  float seedAlpha = mix(0.03, 0.72, isSeedShell);
-  float seedScale = baseScale * mix(0.16, 0.44, isSeedShell);
-  float alpha = uFadeIn * mix(0.28 + rnd * 0.42, seedAlpha, gatherEase);
-  float halo = mix(0.68, mix(0.01, 0.09, isSeedShell), gatherEase);
+  vec3 col = mix(mix(vec3(1.0, 0.84, 0.36), aFinalColor, 0.45), aSeedColor, gatherEase);
+  float seedAlpha = mix(0.02, 0.78, isSeedShell);
+  float seedScale = baseScale * mix(0.14, 0.46, isSeedShell);
+  float alpha = uFadeIn * mix(0.38 + rnd * 0.44, seedAlpha, gatherEase);
+  float halo = mix(0.85, mix(0.0, 0.05, isSeedShell), gatherEase);
   float scale = mix(baseScale * floatScaleMul, seedScale, gatherEase);
   vec4 qRot = aSeedRot;
   float billboardMix = 1.0 - gatherEase;
@@ -191,14 +191,13 @@ void main() {
       vec3 arcOff = vec3(sin(easeR * 3.14159) * (rnd - 0.5) * 0.85, 0.0, cos(easeR * 3.14159) * (rnd - 0.5) * 0.65);
       pos = mix(originPos, pBotanical, easeR) + arcOff * (1.0 - easeR);
       col = mix(aSeedColor, aFinalColor, easeR);
-      alpha = mix(alpha * seedFadeOut, 0.86, smoothstep(0.0, 0.25, partProgress));
-      scale = baseScale * mix(0.62, 1.05, easeR);
-      halo = mix(halo, glowW * 0.68, easeR);
+      alpha = mix(alpha * seedFadeOut, 0.82, smoothstep(0.0, 0.25, partProgress));
+      scale = baseScale * mix(0.62, 1.04, easeR);
+      halo = mix(halo, glowW * 0.22, easeR);
       qRot = quatSlerpFast(aSeedRot, aFinalRot, easeR);
       billboardMix = 0.0;
-      // Subtle glow pulse right as root tips grow out
       float tipPulse = sin(clamp(easeR * 1.15, 0.0, 1.0) * 3.14159) * (1.0 - step(0.95, easeR));
-      halo += tipPulse * 0.55;
+      halo += tipPulse * 0.42;
     } else {
       alpha *= seedFadeOut;
     }
@@ -214,9 +213,9 @@ void main() {
       vec3 travelArc = vec3(cos(sAng) * swirl * 0.55, 0.0, sin(sAng) * swirl * 0.55);
       pos = mix(originPos, pBotanical, easeS) + travelArc;
       col = mix(vec3(0.45, 0.98, 0.66), aFinalColor, smoothstep(0.25, 0.95, easeS));
-      alpha = mix(alpha * seedFadeOut, 0.88, smoothstep(0.0, 0.2, partProgress));
-      scale = baseScale * mix(0.68, 1.05, easeS);
-      halo = mix(0.88, glowW * 0.58, easeS);
+      alpha = mix(alpha * seedFadeOut, 0.86, smoothstep(0.0, 0.2, partProgress));
+      scale = baseScale * mix(0.68, 1.06, easeS);
+      halo = mix(0.80, glowW * 0.16, easeS);
       qRot = quatSlerpFast(aSeedRot, aFinalRot, easeS);
       billboardMix = (1.0 - easeS) * 0.25;
     } else {
@@ -233,9 +232,9 @@ void main() {
       vec3 curlOffset = vec3(0.0, sin(easeL * 3.14159) * 0.35 * (1.0 - uCoord), 0.0);
       pos = mix(originPos, pBotanical, easeL) + curlOffset;
       col = mix(vec3(0.48, 0.98, 0.72), aFinalColor, smoothstep(0.18, 0.92, easeL));
-      alpha = mix(alpha * seedFadeOut, 0.85, smoothstep(0.0, 0.25, partProgress));
-      scale = baseScale * mix(0.35, 1.02, easeL);
-      halo = mix(0.95, glowW * 0.62, easeL);
+      alpha = mix(alpha * seedFadeOut, 0.82, smoothstep(0.0, 0.25, partProgress));
+      scale = baseScale * mix(0.35, 1.04, easeL);
+      halo = mix(0.82, glowW * 0.18, easeL);
       qRot = quatSlerpFast(aSeedRot, aFinalRot, easeL);
       billboardMix = 0.0;
     } else {
@@ -258,14 +257,14 @@ void main() {
       vec3 gatherTint = (partId < 0.5) ? vec3(1.0, 0.88, 0.35) : ((partId > 4.5) ? vec3(0.32, 0.90, 0.56) : vec3(0.82, 0.54, 0.25));
       col = mix(mix(aSeedColor, gatherTint, 0.65), aFinalColor, smoothstep(0.15, 0.92, easeB));
 
-      float targetAlpha = (partId > 0.5 && partId < 1.5) ? 0.72 : (partId < 0.5 ? 0.64 : 0.70);
+      float targetAlpha = (partId > 0.5 && partId < 1.5) ? 0.88 : (partId < 0.5 ? 0.78 : 0.80);
       alpha = mix(alpha * seedFadeOut, targetAlpha, smoothstep(0.0, 0.28, partProgress));
-      float targetScale = (partId < 0.5) ? 1.02 : 1.0;
+      float targetScale = (partId < 0.5) ? 1.06 : 1.02;
       scale = baseScale * mix(0.65, targetScale, easeB);
-      halo = mix(0.62, glowW * (partId < 0.5 ? 0.42 : 0.26), easeB);
+      halo = mix(0.55, glowW * 0.24, easeB);
 
-      // Slight bloom shimmer burst right as each petal unfolds
-      float bloomFlash = sin(clamp(uBloom, 0.0, 1.0) * 3.14159) * (partId < 0.5 ? 0.26 : 0.12);
+      // Gentle radiant burst right as petals unfurl
+      float bloomFlash = sin(clamp(uBloom, 0.0, 1.0) * 3.14159) * (partId < 0.5 ? 0.20 : 0.08);
       halo += bloomFlash;
 
       // Rotate final orientation along with unfolding petal hinge!
@@ -388,12 +387,29 @@ void main() {
   float dofBlur = clamp((dofOffset - uFocusRange) / max(uFocusRange * 1.8, 0.8), 0.0, 1.0) * uDofStrength;
   vBlur = dofBlur;
 
-  // Slight close-up clarity & macro radiance lift
-  float nearBoost = smoothstep(5.5, 1.4, dist);
-  float macroScale = 1.0 + nearBoost * 0.08 * uMacroGlow;
+  // Subtle close-up clarity lift (macro shots stay razor sharp!)
+  float nearBoost = smoothstep(5.2, 1.4, dist);
+  float macroScale = 1.0 + nearBoost * 0.06 * uMacroGlow;
+
+  // Compute FREE exact 3D surface normal from qRot for true Fresnel rim glow & sculptural lighting!
+  vec3 worldN = quatRotate(qRot, vec3(0.0, 0.0, 1.0));
+  vec3 toCam = cameraPosition - pos;
+  float toCamLen = length(toCam);
+  vec3 viewDir = toCamLen > 0.0001 ? toCam / toCamLen : vec3(0.0, 0.0, 1.0);
+  float ndotv = abs(dot(worldN, viewDir));
+  float fresnel = pow(max(1.0 - ndotv, 0.0001), 1.65);
+
+  vec3 lightDir = normalize(vec3(0.42, 0.70, 0.58));
+  float keyLight = 0.60 + 0.48 * abs(dot(worldN, lightDir));
+  float isBotanicalSettled = smoothStepRange(0.25, 0.90, max(uStemGrowth, uBudGather)) * (1.0 - uDissolve);
+  float lightingMul = mix(1.0, keyLight, isBotanicalSettled * 0.85);
+  vec3 rimTint = (partId > 1.5 && partId < 3.5) || (partId > 4.5 && partId < 5.5)
+    ? vec3(0.55, 1.0, 0.78)
+    : vec3(1.0, 0.95, 0.70);
+  float rimAmt = fresnel * isBotanicalSettled * (partId > 0.5 && partId < 1.5 ? 0.22 : 0.82);
 
   // Scale quad dimensions accurately to preserve exact phrase aspect ratio
-  vec2 quadSize = vec2(scale * aspect, scale) * macroScale * (1.0 + dofBlur * 0.35);
+  vec2 quadSize = vec2(scale * aspect, scale) * macroScale * (1.0 + dofBlur * 0.30);
 
   // Tangent 3D vertex offset
   vec3 localOffset = vec3(position.xy * quadSize, 0.0);
@@ -407,12 +423,12 @@ void main() {
   vec3 finalWorldPos = pos + mix(worldOffsetTangent, worldOffsetBoard, clamp(billboardMix, 0.0, 1.0));
 
   // Subtle depth-based fade when extremely far or right inside camera clipping plane
-  float nearClipFade = smoothstep(0.18, 0.65, dist);
-  float farFade = 1.0 - smoothstep(42.0, 72.0, dist);
+  float nearClipFade = smoothstep(0.16, 0.58, dist);
+  float farFade = 1.0 - smoothstep(42.0, 74.0, dist);
 
-  vColor = col * (1.0 + nearBoost * 0.25 * uMacroGlow);
-  vAlpha = alpha * nearClipFade * farFade * (1.0 - dofBlur * 0.42);
-  vHalo = halo * (1.0 + uMacroGlow * 0.22);
+  vColor = mix(col * lightingMul, rimTint, clamp(rimAmt * 0.65, 0.0, 0.72)) * (1.0 + nearBoost * 0.16 * uMacroGlow + rimAmt * 0.28);
+  vAlpha = clamp(alpha + rimAmt * 0.18, 0.0, 1.0) * nearClipFade * farFade * (1.0 - dofBlur * 0.38);
+  vHalo = halo * (1.0 + uMacroGlow * 0.10) + rimAmt * 0.22;
   vDim = dimFactor;
 
   gl_Position = projectionMatrix * modelViewMatrix * vec4(finalWorldPos, 1.0);
@@ -450,9 +466,9 @@ void main() {
   if (totalSignal < 0.025 || vAlpha < 0.015) discard;
 
   float inkAlpha = clamp(sharpMix * vAlpha, 0.0, 1.0);
-  // Subtle hot highlight tint inside glow core so golden petals & flying words feel truly luminous
-  vec3 hotColor = mix(vColor, vec3(1.0, 0.95, 0.76), 0.28);
-  float haloStrength = clamp(haloMask * vHalo * vAlpha * 0.22, 0.0, 0.62);
+  // Crisp delicate silk sheen (minimal halo blur when settled so every phrase reads razor sharp!)
+  vec3 hotColor = mix(vColor, vec3(1.0, 0.96, 0.80), 0.24);
+  float haloStrength = clamp(haloMask * vHalo * vAlpha * 0.14, 0.0, 0.48);
 
   // Premultiplied hybrid blend (BlendSrc = One, BlendDst = OneMinusSrcAlpha):
   // - inkColor * inkAlpha blends smoothly with Normal translucent alpha (keeps espresso disc dark & rich!)
